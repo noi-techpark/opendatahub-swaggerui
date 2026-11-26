@@ -1,0 +1,41 @@
+# Test environment values for the swaggerui chart (Scaleway Kapsule, namespace core).
+#
+# image.repository / image.tag / image.pullPolicy are overwritten by the GitHub
+# Actions workflow (yq) at deploy time.
+
+image:
+  repository: ghcr.io/noi-techpark/opendatahub-swaggerui/opendatahub-swaggerui
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+# The GHCR package is pulled with credentials (as on the Docker servers), so treat it
+# as private. This secret already exists in the `core` namespace (see infra-v2 docs/secrets.md).
+imagePullSecrets:
+  - name: container-registry-r
+
+replicaCount: 1
+
+# Same as the Docker deployment on docker02 (.env of the deploy-test job).
+env:
+  CONFIG_URL: /config.test.json
+  OAUTH_CLIENT_ID: opendatahub-swagger
+
+# nginx serving static files, like the databrowser.
+# Memory request == limit so the pod is protected from node-pressure eviction.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 128Mi
+
+# TLS is terminated in front of the cluster (Caddy proxy), as for the other test services.
+ingress:
+  enabled: true
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: swagger.opendatahub.testingmachine.eu
+      paths:
+        - path: "/"
+          pathType: Prefix
